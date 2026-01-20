@@ -1,0 +1,54 @@
+# Avarion AI Governance Configuration
+# Data Pipeline - Blast Radius Analysis Demo
+#
+# This repository demonstrates how AI code changes in shared dependencies
+# can have wide-reaching effects across the codebase.
+
+version: "1.0"
+default_policy: allow
+
+rules:
+  # Allow Copilot for extractors
+  - agent: "copilot"
+    paths:
+      - "src/extractors/**"
+    allowed: true
+
+  # Allow Claude for transformers
+  - agent: "claude-code"
+    paths:
+      - "src/transformers/**"
+    allowed: true
+
+  # Block ALL AI from core config (shared dependency)
+  - agent: "*"
+    paths:
+      - "src/core/**"
+    allowed: false
+    reason: "Core configuration is a shared dependency - changes affect entire pipeline (blast radius: 3 modules)"
+
+  # Block AI from loaders (database operations)
+  - agent: "*"
+    paths:
+      - "src/loaders/**"
+    allowed: false
+    reason: "Database operations require human review for data integrity"
+
+# Audit configuration
+audit:
+  enabled: true
+  log_level: "info"
+
+# Blast radius configuration
+blast_radius:
+  enabled: true
+  alert_threshold: 2  # Alert if change affects 2+ modules
+  critical_paths:
+    - "src/core/config.py"
+
+# Dependency tracking for blast radius
+dependencies:
+  "src/core/config.py":
+    - "src/extractors/api_extractor.py"
+    - "src/transformers/normalize.py"
+    - "src/loaders/warehouse.py"
